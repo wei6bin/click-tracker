@@ -13,6 +13,7 @@ final class AppSettings {
         static let frame = "overlayFrame"
         static let keyboardTheme = "keyboardTheme"
         static let effectIntensity = "typingEffectIntensity"
+        static let clickRipples = "showsClickRipples"
         static let blockedApps = "blockedApps"
     }
 
@@ -28,6 +29,14 @@ final class AppSettings {
 
     /// How much the overlay reacts to being typed at.
     var effectIntensity: EffectIntensity { didSet { defaults.set(effectIntensity.rawValue, forKey: Key.effectIntensity) } }
+
+    /// Whether a ring is opened on the desktop where each click lands.
+    ///
+    /// Its own switch rather than a step on `effectIntensity`, because it is not
+    /// the same kind of thing. The panel's effects are decoration on information
+    /// already shown; this is the only place the app says *where* you clicked,
+    /// so someone running the panel with no effects at all may still want it.
+    var showsClickRipples: Bool { didSet { defaults.set(showsClickRipples, forKey: Key.clickRipples) } }
 
     /// Bundle identifiers of apps whose typing is never recorded. Stored sorted
     /// so the plist stays readable and diffable by hand.
@@ -46,11 +55,12 @@ final class AppSettings {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Key.overlayVisible: true])
+        defaults.register(defaults: [Key.overlayVisible: true, Key.clickRipples: true])
 
         overlayVisible = defaults.bool(forKey: Key.overlayVisible)
         clickThrough = defaults.bool(forKey: Key.clickThrough)
         hideWhenIdle = defaults.bool(forKey: Key.hideWhenIdle)
+        showsClickRipples = defaults.bool(forKey: Key.clickRipples)
 
         // An unrecognised value means a downgrade or a hand-edited plist, not
         // something worth failing over.

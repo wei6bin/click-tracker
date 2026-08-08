@@ -28,6 +28,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertNil(settings.overlayFrame)
         XCTAssertEqual(settings.keyboardTheme, .fallback)
         XCTAssertEqual(settings.effectIntensity, .fallback)
+        XCTAssertTrue(settings.showsClickRipples)
         XCTAssertEqual(settings.blockedBundleIDs, [])
     }
 
@@ -115,5 +116,18 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertFalse(reopened.overlayVisible)
         XCTAssertTrue(reopened.clickThrough)
         XCTAssertTrue(reopened.hideWhenIdle)
+    }
+
+    /// Ships on: showing where a click landed is what the app is for, and a
+    /// feature that starts switched off is one nobody finds.
+    func testClickRipplesAreOnBeforeAnyoneChoosesAnything() {
+        XCTAssertTrue(AppSettings(defaults: defaults).showsClickRipples)
+    }
+
+    func testTurningClickRipplesOffSurvivesARelaunch() {
+        let settings = AppSettings(defaults: defaults)
+        settings.showsClickRipples = false
+
+        XCTAssertFalse(AppSettings(defaults: defaults).showsClickRipples)
     }
 }

@@ -185,12 +185,15 @@ struct SplitMix64: RandomNumberGenerator {
     }
 }
 
-/// The bursts the overlay knows how to throw.
+/// The bursts this app knows how to throw.
 ///
-/// All of them are built in the panel's own coordinates and stay inside it: the
-/// window clips hard at its edge, so a burst that flew past the border would be
-/// guillotined rather than leave the frame. They are sized to travel less far
-/// than the panel is small.
+/// All but one are built in the overlay panel's own coordinates and stay inside
+/// it: the window clips hard at its edge, so a burst that flew past the border
+/// would be guillotined rather than leave the frame. They are sized to travel
+/// less far than the panel is small.
+///
+/// `ripple` is the exception, and is sized for a whole display. Its canvas is
+/// the screen, so it has room the others do not.
 enum ParticleBurst {
 
     /// A chip coming apart as it leaves: shards lifted up and out, so the tail
@@ -318,11 +321,91 @@ enum ParticleBurst {
     ) -> [Particle] {
         guard let count = count(22, scale: scale, frame: frame) else { return [] }
 
-        let centre = CGPoint(x: frame.midX, y: frame.midY)
-        let radius = max(frame.width, frame.height) * 0.5 + 5
+        return ring(
+            centre: CGPoint(x: frame.midX, y: frame.midY),
+            radius: max(frame.width, frame.height) * 0.5 + 5,
+            growth: 30 * scale,
+            count: count,
+            angularSpeed: 4.4...5.6,
+            size: 1.3...2.4,
+            lifetime: 0.42...0.62,
+            sweep: 0.14 * scale,
+            at: now,
+            using: &rng
+        )
+    }
+
+    /// The same ring, opened on the desktop where the pointer actually is.
+    ///
+    /// This is the portal's reason for existing. Drawn around a chip it says a
+    /// click happened, which the chip already said; drawn at the pointer it says
+    /// *where*, which nothing else in the app can. It is sized for a whole
+    /// display rather than a panel two inches across - far wider, a little
+    /// slower, and with specks big enough to survive being watched over a video
+    /// call.
+    ///
+    /// The right button opens a wider, slower ring. Two buttons that drew the
+    /// same mark would be worse than one, because the viewer would learn to
+    /// trust a distinction that was not there.
+    static func ripple<G: RandomNumberGenerator>(
+        at centre: CGPoint,
+        button: ClickEvent.Button,
+        at now: TimeInterval,
+        using rng: inout G
+    ) -> [Particle] {
+        switch button {
+        case .left:
+            return ring(
+                centre: centre,
+                radius: 12,
+                growth: 150,
+                count: 30,
+                angularSpeed: 3.2...4,
+                size: 2...3.6,
+                lifetime: 0.5...0.72,
+                sweep: 0.1,
+                at: now,
+                using: &rng
+            )
+
+        case .right:
+            return ring(
+                centre: centre,
+                radius: 16,
+                growth: 190,
+                count: 34,
+                angularSpeed: 2.4...3,
+                size: 2.2...3.9,
+                lifetime: 0.62...0.85,
+                sweep: 0.13,
+                at: now,
+                using: &rng
+            )
+        }
+    }
+
+    /// Sparks caught on a circle that turns as it widens and then goes out.
+    ///
+    /// Three things make it read as a ring rather than as a burst. The specks
+    /// share one angular speed, drawn once here rather than per speck, so the
+    /// whole circle turns as one piece instead of shimmering. They are spaced
+    /// evenly around it rather than scattered. And their births are staggered
+    /// around the circumference, so the ring draws itself into existence.
+    private static func ring<G: RandomNumberGenerator>(
+        centre: CGPoint,
+        radius: CGFloat,
+        growth: CGFloat,
+        count: Int,
+        angularSpeed: ClosedRange<Double>,
+        size: ClosedRange<CGFloat>,
+        lifetime: ClosedRange<TimeInterval>,
+        sweep: TimeInterval,
+        at now: TimeInterval,
+        using rng: inout G
+    ) -> [Particle] {
+        guard count > 0 else { return [] }
         // One direction, one speed, for every speck on the ring.
-        let angularSpeed = Double.random(in: 4.4...5.6, using: &rng)
-        let sweep = 0.14 * scale
+        let speed = Double.random(in: angularSpeed, using: &rng)
 
         return (0..<count).map { index in
             let place = Double(index) / Double(count)
@@ -330,11 +413,11 @@ enum ParticleBurst {
                 motion: .orbiting(Particle.Orbit(
                     centre: centre,
                     radius: radius,
-                    growth: 30 * scale,
+                    growth: growth,
                     angle: place * 2 * .pi + Double.random(in: -0.05...0.05, using: &rng),
-                    angularSpeed: angularSpeed
+                    angularSpeed: speed
                 )),
-                size: .random(in: 1.3...2.4, using: &rng),
+                size: .random(in: size, using: &rng),
                 shape: .spark,
                 tint: .ember,
                 spin: 0,
@@ -342,7 +425,7 @@ enum ParticleBurst {
                 // Staggered around the circumference: the ring is struck into
                 // existence rather than switched on.
                 birth: now + place * sweep,
-                lifetime: .random(in: 0.42...0.62, using: &rng),
+                lifetime: .random(in: lifetime, using: &rng),
                 tintMix: .random(in: 0.45...1, using: &rng)
             )
         }

@@ -13,6 +13,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
     /// What the overlay does beyond showing the key. Owned here rather than by
     /// the overlay because it is fed from the key monitor, which is too.
     private let effects: TypingEffects
+    /// The rings drawn on the desktop where clicks land.
+    private let ripples: ClickRippleController
 
     private var overlay: OverlayController!
     private var menuBar: MenuBarController!
@@ -25,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
         self.mask = mask
         monitor = KeyMonitor(mask: mask)
         effects = TypingEffects(settings: settings)
+        ripples = ClickRippleController(settings: settings)
         super.init()
     }
 
@@ -43,6 +46,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
             session.record(stroke)
             effects.noteKeystroke(stroke)
             overlay.noteActivity()
+        }
+        monitor.onClick = { [weak self] click in
+            self?.ripples.note(click)
         }
 
         trust.onChange = { [weak self] isTrusted in
@@ -109,9 +115,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
         overlay.applySettings()
     }
 
+    func menuBarDidToggleClickRipples() {
+        settings.showsClickRipples.toggle()
+        ripples.applySettings()
+    }
+
     func menuBarDidRequestReset() {
         session.reset()
         effects.reset()
+        ripples.clear()
     }
 
     func menuBarDidRequestAccessibilitySettings() {

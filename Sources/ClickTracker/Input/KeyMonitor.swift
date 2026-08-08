@@ -14,6 +14,10 @@ final class KeyMonitor {
     /// holding a key down are not reported: one press is one press.
     var onKeystroke: ((Keystroke) -> Void)?
 
+    /// Called for each mouse click, alongside `onKeystroke`, carrying the one
+    /// thing a `Keystroke` deliberately has no room for: where it happened.
+    var onClick: ((ClickEvent) -> Void)?
+
     /// Consulted for every key, so a password never becomes a `Keystroke` in
     /// the first place. Masking here rather than at each display is what keeps
     /// it out of the tally, the replay and the CSV as well as off the overlay.
@@ -103,10 +107,10 @@ final class KeyMonitor {
             ))
 
         case .leftMouseDown:
-            emitClick(KeyNamer.Mouse.left, keyCode: KeyNamer.Mouse.leftKeyCode, event: event)
+            emitClick(KeyNamer.Mouse.left, keyCode: KeyNamer.Mouse.leftKeyCode, button: .left, event: event)
 
         case .rightMouseDown:
-            emitClick(KeyNamer.Mouse.right, keyCode: KeyNamer.Mouse.rightKeyCode, event: event)
+            emitClick(KeyNamer.Mouse.right, keyCode: KeyNamer.Mouse.rightKeyCode, button: .right, event: event)
 
         default:
             break
@@ -126,13 +130,23 @@ final class KeyMonitor {
 
     /// A click carries its held modifiers the same way a key press does, so a
     /// ⌘-click reads as one action rather than two unrelated ones.
-    private func emitClick(_ identity: KeyIdentity, keyCode: UInt16, event: NSEvent) {
+    ///
+    /// Clicks are never withheld, so there is no masking check here. Where you
+    /// clicked is not what you typed: a password is entered at the keyboard, and
+    /// a run of click positions gives away nothing about it. That is also why
+    /// the location can be reported at all.
+    private func emitClick(_ identity: KeyIdentity, keyCode: UInt16, button: ClickEvent.Button, event: NSEvent) {
+        let modifiers = KeyNamer.modifierPrefix(event.modifierFlags)
         onKeystroke?(Keystroke(
             identity: identity,
             keyCode: keyCode,
-            label: KeyNamer.modifierPrefix(event.modifierFlags) + identity.symbol,
+            label: modifiers + identity.symbol,
             isModifierOnly: false
         ))
+        // `NSEvent.mouseLocation` rather than the event's own coordinates: a
+        // global monitor's events have no window to be relative to, and this is
+        // where the pointer is at the moment the button went down anyway.
+        onClick?(ClickEvent(button: button, location: NSEvent.mouseLocation, modifiers: modifiers))
     }
 
     /// Shows every modifier currently held, not just the one that changed, so

@@ -334,6 +334,75 @@ final class ParticleFieldTests: XCTestCase {
         )
     }
 
+    // MARK: - The ripple on the desktop
+
+    private func orbits(of burst: [Particle]) -> [Particle.Orbit] {
+        burst.compactMap { speck in
+            guard case .orbiting(let orbit) = speck.motion else { return nil }
+            return orbit
+        }
+    }
+
+    func testARippleIsARingAroundTheClick() {
+        var rng = SplitMix64(seed: 7)
+        let point = CGPoint(x: 640, y: 480)
+        let burst = ParticleBurst.ripple(at: point, button: .left, at: 0, using: &rng)
+
+        XCTAssertEqual(orbits(of: burst).count, burst.count)
+        XCTAssertTrue(orbits(of: burst).allSatisfy { $0.centre == point })
+    }
+
+    /// Every speck shares one angular speed, which is what makes the thing read
+    /// as a ring turning rather than as a cloud shimmering.
+    func testARippleTurnsAsOnePiece() {
+        var rng = SplitMix64(seed: 8)
+        let speeds = Set(orbits(of: ParticleBurst.ripple(at: .zero, button: .left, at: 0, using: &rng)).map(\.angularSpeed))
+
+        XCTAssertEqual(speeds.count, 1)
+    }
+
+    /// The ripple is drawn on a whole display, not in a panel two inches
+    /// across, so it has to travel far enough to be seen from across a room.
+    func testARippleOpensWiderThanThePanelPortalEverCould() {
+        var rng = SplitMix64(seed: 9)
+        let chip = CGRect(x: 0, y: 0, width: 30, height: 24)
+        let portal = orbits(of: ParticleBurst.portal(around: chip, at: 0, scale: 1, using: &rng))
+        let ripple = orbits(of: ParticleBurst.ripple(at: .zero, button: .left, at: 0, using: &rng))
+
+        XCTAssertGreaterThan(ripple[0].growth, portal[0].growth * 4)
+    }
+
+    /// Two buttons that drew the same mark would be worse than one: the viewer
+    /// would learn to trust a distinction that was not there.
+    func testTheRightButtonOpensAWiderSlowerRing() {
+        var rng = SplitMix64(seed: 10)
+        let left = orbits(of: ParticleBurst.ripple(at: .zero, button: .left, at: 0, using: &rng))
+        let right = orbits(of: ParticleBurst.ripple(at: .zero, button: .right, at: 0, using: &rng))
+
+        XCTAssertGreaterThan(right[0].radius, left[0].radius)
+        XCTAssertGreaterThan(right[0].growth, left[0].growth)
+        XCTAssertLessThan(right[0].angularSpeed, left[0].angularSpeed)
+    }
+
+    /// Births staggered around the circumference, so the ring strikes itself
+    /// into existence rather than switching on whole.
+    func testARippleDrawsItselfAround() {
+        var rng = SplitMix64(seed: 11)
+        let burst = ParticleBurst.ripple(at: .zero, button: .left, at: 500, using: &rng)
+
+        XCTAssertEqual(burst.first?.birth, 500)
+        XCTAssertGreaterThan(burst.last!.birth, 500)
+    }
+
+    /// Fixed ember, never the user's theme: the ring is a quotation, and it
+    /// only reads as one in the colour it is quoting.
+    func testARippleIgnoresTheTheme() {
+        var rng = SplitMix64(seed: 12)
+        let burst = ParticleBurst.ripple(at: .zero, button: .right, at: 0, using: &rng)
+
+        XCTAssertTrue(burst.allSatisfy { $0.tint == .ember })
+    }
+
     // MARK: - Helpers
 
     private func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat {

@@ -22,6 +22,13 @@ keeps a running tally of how often each key was pressed.
   into the fade at the top; a delete pulls a ring of specks into itself; and a
   mouse click opens a portal - a ring of orange sparks that turns as it widens.
   Three settings under *Typing Effects*: off, subtle, or full.
+- **Clicks on screen** - the overlay can say *that* you clicked, but not where,
+  and for an audience that cannot see your hands, where is most of the answer.
+  So a ring opens on the desktop itself at the pointer, widening and turning as
+  it goes out. The right button opens a wider, slower one, and a click holding
+  modifiers is labelled with them - a ⇧-click and a click leave the same mark on
+  screen and mean entirely different things. The layer covering each display is
+  click-through, and is only on screen while a ring is actually in flight.
 - **Key statistics** - a ranked breakdown of every key pressed this session,
   with a running total and CSV export.
 - **Replay** - a virtual keyboard showing where the presses landed. Every key
@@ -118,6 +125,7 @@ make settings           # open the settings pane and re-enable it
 | Click Through Overlay | Lets clicks pass through to the app underneath. The panel can then no longer be dragged, resized, or revealed by hovering - it stops receiving mouse events entirely |
 | Hide Overlay When Idle | Removes the panel entirely between keystrokes instead of leaving it sitting there empty |
 | Typing Effects | How much the panel reacts to being typed at: `Off`, `Subtle` or `Full`. `Full` adds sparks as each key lands |
+| Show Clicks on Screen | Opens a ring on the desktop where each click lands. Independent of *Typing Effects* and of the panel: it is the only place the app says where you clicked, so it is worth having with the panel switched off |
 | Never Track | Apps whose typing is never recorded, shown as `x` instead |
 | Reset Counts | Starts a new session |
 | Launch at Login | Registers the app with the login item service |
@@ -150,6 +158,7 @@ Sources/ClickTracker/
     TrustState            polls the Accessibility grant, both ways
     MaskPolicy            secure input and never-track list, asked per key
     BlockableApps         the choices offered in the never-track menu
+    ClickEvent            a click, with the one thing a keystroke has no room for
     EffectIntensity       off, subtle or full, as one number
     StrokeAccent          how hard a key lands, read off the overlay label
     TypingRhythm          the combo meter, decaying against the clock
@@ -158,18 +167,24 @@ Sources/ClickTracker/
     OverlayView           chip flow layout that fills any panel shape
     ResizeGripView        corner grab handle, in absolute screen coordinates
     ChipFlow              overlay row packing, and which rows fit
+    ClickRippleController one click-through window per display, shown on demand
+    ClickRipples          the rings one display has in flight, and the modifiers
+    ClickRippleView       full-screen canvas: rings, and the modifier label
+    ScreenPlacement       desktop point to canvas point, across displays
     TypingEffects         what the panel does beyond showing the key
     ParticleField         closed-form specks, and the bursts that throw them
     ParticleCanvas        one canvas, one clock, stopped when nothing is aloft
+    ParticleDrawing       how a speck is drawn, shared by both canvases
     KeyboardLayout        US ANSI board described by virtual key code
     KeyboardTheme         the six colours the replay board can be drawn in
     VirtualKeyboardView   the drawn keyboard and mouse, heat tint and flashes
     ReplayEngine          compressed playback clock and playhead lookup
     SilentKeyWindow       suppresses the alert beep on unhandled key presses
-Tests/ClickTrackerTests   115 tests: replay timing, board geometry, chip
+Tests/ClickTrackerTests   142 tests: replay timing, board geometry, chip
                           packing, settings persistence, trust transitions,
                           key naming, masking decisions, particle motion,
-                          burst shapes, combo heat
+                          burst shapes, combo heat, ring geometry, and the
+                          screen-to-canvas conversion across displays
 scripts/                  one-time signing certificate setup
 Resources/Info.plist      app bundle metadata (LSUIElement, bundle id)
 ```

@@ -9,6 +9,7 @@ protocol MenuBarControllerDelegate: AnyObject {
     func menuBarDidToggleClickThrough()
     func menuBarDidToggleHideWhenIdle()
     func menuBarDidSelectEffectIntensity(_ intensity: EffectIntensity)
+    func menuBarDidToggleClickRipples()
     func menuBarDidRequestReset()
     func menuBarDidRequestAccessibilitySettings()
     func menuBarDidToggleBlocked(bundleID: String)
@@ -90,6 +91,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         effects.submenu = effectsMenu()
         effects.isEnabled = settings.overlayVisible
         menu.addItem(effects)
+
+        // Not under Typing Effects, and not gated on the overlay being shown:
+        // this draws on the desktop rather than in the panel, and is worth
+        // having on its own with the panel switched off entirely.
+        menu.addItem(item("Show Clicks on Screen", #selector(toggleClickRipples), checked: settings.showsClickRipples))
 
         menu.addItem(.separator())
         let neverTrack = NSMenuItem(title: "Never Track", action: nil, keyEquivalent: "")
@@ -190,6 +196,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     @objc private func toggleOverlay() { delegate?.menuBarDidToggleOverlayVisible() }
     @objc private func toggleClickThrough() { delegate?.menuBarDidToggleClickThrough() }
     @objc private func toggleHideWhenIdle() { delegate?.menuBarDidToggleHideWhenIdle() }
+    @objc private func toggleClickRipples() { delegate?.menuBarDidToggleClickRipples() }
     @objc private func reset() { delegate?.menuBarDidRequestReset() }
     @objc private func openAccessibilitySettings() { delegate?.menuBarDidRequestAccessibilitySettings() }
 
