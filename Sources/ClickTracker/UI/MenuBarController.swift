@@ -11,6 +11,7 @@ protocol MenuBarControllerDelegate: AnyObject {
     func menuBarDidSelectEffectIntensity(_ intensity: EffectIntensity)
     func menuBarDidToggleClickRipples()
     func menuBarDidToggleNamesShortcuts()
+    func menuBarDidToggleVim(bundleID: String)
     func menuBarDidRequestReset()
     func menuBarDidRequestAccessibilitySettings()
     func menuBarDidToggleBlocked(bundleID: String)
@@ -103,6 +104,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(naming)
 
         menu.addItem(.separator())
+        let vim = NSMenuItem(title: "Vim Keys", action: nil, keyEquivalent: "")
+        vim.submenu = vimMenu()
+        vim.isEnabled = settings.namesShortcuts
+        menu.addItem(vim)
+
+        menu.addItem(.separator())
         let neverTrack = NSMenuItem(title: "Never Track", action: nil, keyEquivalent: "")
         neverTrack.submenu = blocklistMenu()
         menu.addItem(neverTrack)
@@ -180,6 +187,32 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         return submenu
     }
 
+    /// One checkable item per app. Ticking one means its keys are read as Vim
+    /// commands - `ciw` as "change inner word" - instead of being looked up in
+    /// that app's menus.
+    private func vimMenu() -> NSMenu {
+        let submenu = NSMenu()
+        submenu.autoenablesItems = false
+
+        let hint = NSMenuItem(title: "Read these apps' keys as Vim commands", action: nil, keyEquivalent: "")
+        hint.isEnabled = false
+        submenu.addItem(hint)
+        submenu.addItem(.separator())
+
+        for app in BlockableApps.listing(blocked: settings.vimBundleIDs) {
+            let entry = item(
+                app.name,
+                #selector(toggleVim(_:)),
+                checked: settings.vimBundleIDs.contains(app.bundleID),
+                enabled: settings.namesShortcuts
+            )
+            entry.representedObject = app.bundleID
+            entry.toolTip = app.bundleID
+            submenu.addItem(entry)
+        }
+        return submenu
+    }
+
     private func item(
         _ title: String,
         _ action: Selector,
@@ -211,6 +244,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
               let intensity = EffectIntensity(rawValue: raw)
         else { return }
         delegate?.menuBarDidSelectEffectIntensity(intensity)
+    }
+
+    @objc private func toggleVim(_ sender: NSMenuItem) {
+        guard let bundleID = sender.representedObject as? String else { return }
+        delegate?.menuBarDidToggleVim(bundleID: bundleID)
     }
 
     @objc private func toggleBlocked(_ sender: NSMenuItem) {

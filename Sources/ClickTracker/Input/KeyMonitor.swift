@@ -92,6 +92,7 @@ final class KeyMonitor {
                 keyCode: event.keyCode,
                 label: label,
                 isModifierOnly: false,
+                typed: typed,
                 chord: Chord(
                     // The key's unmodified character rather than what it just
                     // typed: a menu describes Zoom In as `.` with a shift bit,

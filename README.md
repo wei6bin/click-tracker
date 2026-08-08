@@ -22,6 +22,13 @@ keeps a running tally of how often each key was pressed.
   into the fade at the top; a delete pulls a ring of specks into itself; and a
   mouse click opens a portal - a ring of orange sparks that turns as it widens.
   Three settings under *Typing Effects*: off, subtle, or full.
+- **Vim commands** - in an editor a command is a sequence, not a chord, and no
+  menu knows anything about it. So the keys of the apps you name are read as
+  Vim instead: `ciw` shows as `change inner word`, `3dd` as `delete 3 lines`,
+  `⌃wv` as `split window vertically`. Nothing is said until a command is
+  actually complete - `d` is a verb waiting for an object, not a command - and
+  a key it does not recognise is left unnamed rather than guessed at, because
+  your own mappings are not knowable from outside.
 - **Clicks on screen** - the overlay can say *that* you clicked, but not where,
   and for an audience that cannot see your hands, where is most of the answer.
   So a ring opens on the desktop itself at the pointer, widening and turning as
@@ -132,6 +139,7 @@ make settings           # open the settings pane and re-enable it
 | Hide Overlay When Idle | Removes the panel entirely between keystrokes instead of leaving it sitting there empty |
 | Typing Effects | How much the panel reacts to being typed at: `Off`, `Subtle` or `Full`. `Full` adds sparks as each key lands |
 | Name Shortcuts | Labels a shortcut chip with what it does, read from the frontmost app's menus. Withheld input is never named: a masked press carries no chord to look up |
+| Vim Keys | Apps whose keys are read as Vim commands instead of being looked up in a menu. A list rather than a detector: Neovim under tmux or over ssh cannot be found from outside, and the same bindings turn up in VS Code, Zed and IntelliJ |
 | Show Clicks on Screen | Opens a ring on the desktop where each click lands. Independent of *Typing Effects* and of the panel: it is the only place the app says where you clicked, so it is worth having with the panel switched off |
 | Never Track | Apps whose typing is never recorded, shown as `x` instead |
 | Reset Counts | Starts a new session |
@@ -166,6 +174,7 @@ Sources/ClickTracker/
     MenuBarScanner        another app's menus, off the main thread and to a clock
     ShortcutIndex         chord to action name, and the walk that builds it
     ShortcutResolver      caches per app, names a chip once the scan returns
+    VimNamer              one reader per app, and which apps are read as Vim
   Model/                  key naming, session tallies, preferences
     TrustState            polls the Accessibility grant, both ways
     MaskPolicy            secure input and never-track list, asked per key
@@ -175,6 +184,8 @@ Sources/ClickTracker/
     EffectIntensity       off, subtle or full, as one number
     StrokeAccent          how hard a key lands, read off the overlay label
     TypingRhythm          the combo meter, decaying against the clock
+    VimReader             Vim's modes and grammar, as a state machine
+    VimVocabulary         what each Vim key is called
   UI/                     overlay panel, statistics window, menu bar
     OverlayController     the translucent panel: placement, resize, idle timing
     OverlayView           chip flow layout that fills any panel shape
@@ -193,12 +204,12 @@ Sources/ClickTracker/
     VirtualKeyboardView   the drawn keyboard and mouse, heat tint and flashes
     ReplayEngine          compressed playback clock and playhead lookup
     SilentKeyWindow       suppresses the alert beep on unhandled key presses
-Tests/ClickTrackerTests   172 tests: replay timing, board geometry, chip
+Tests/ClickTrackerTests   207 tests: replay timing, board geometry, chip
                           packing, settings persistence, trust transitions,
                           key naming, masking decisions, particle motion,
                           burst shapes, combo heat, ring geometry, and the
                           screen-to-canvas conversion across displays, chord
-                          matching, and menu indexing
+                          matching, menu indexing, and Vim's grammar
 scripts/                  one-time signing certificate setup
 Resources/Info.plist      app bundle metadata (LSUIElement, bundle id)
 ```

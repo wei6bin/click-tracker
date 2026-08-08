@@ -17,6 +17,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
     private let ripples: ClickRippleController
     /// Turns a shortcut chip into what the shortcut actually does.
     private let shortcuts: ShortcutResolver
+    /// The same job for editors, where a command is a sequence rather than a
+    /// chord and no menu knows anything about it.
+    private let vim: VimNamer
 
     private var overlay: OverlayController!
     private var menuBar: MenuBarController!
@@ -31,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
         effects = TypingEffects(settings: settings)
         ripples = ClickRippleController(settings: settings)
         shortcuts = ShortcutResolver(settings: settings)
+        vim = VimNamer(settings: settings)
         super.init()
     }
 
@@ -47,12 +51,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
         shortcuts.onResolve = { [weak self] id, action in
             self?.session.describe(id, as: action)
         }
+        vim.onResolve = { [weak self] id, action in
+            self?.session.describe(id, as: action)
+        }
         monitor.onKeystroke = { [weak self] stroke in
             guard let self else { return }
-            let id = session.record(stroke)
+            // An editor's keys and an app's menus are different languages, and
+            // only one of them can be right about any given press.
+            let isVim = vim.handles(stroke)
+            let id = session.record(stroke, collapsing: !isVim)
             effects.noteKeystroke(stroke)
             overlay.noteActivity()
-            shortcuts.resolve(stroke, id: id)
+
+            if isVim {
+                vim.read(stroke, id: id)
+            } else {
+                shortcuts.resolve(stroke, id: id)
+            }
         }
         monitor.onClick = { [weak self] click in
             self?.ripples.note(click)
@@ -127,8 +142,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
         ripples.applySettings()
     }
 
+    func menuBarDidToggleVim(bundleID: String) {
+        if settings.vimBundleIDs.contains(bundleID) {
+            settings.vimBundleIDs.remove(bundleID)
+        } else {
+            settings.vimBundleIDs.insert(bundleID)
+        }
+        vim.forget()
+    }
+
     func menuBarDidToggleNamesShortcuts() {
         settings.namesShortcuts.toggle()
+        vim.forget()
         // The menus of whatever was frontmost a moment ago are no longer worth
         // holding on to if nobody is going to ask about them.
         shortcuts.forget()
@@ -139,6 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
         effects.reset()
         ripples.clear()
         shortcuts.forget()
+        vim.forget()
     }
 
     func menuBarDidRequestAccessibilitySettings() {

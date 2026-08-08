@@ -39,8 +39,13 @@ final class Session {
     /// Counts and shows a press, and returns the id of the chip it landed on -
     /// which may be an existing chip whose repeat count just went up. Naming a
     /// shortcut later needs to know which chip to name.
+    /// - Parameter collapsing: whether a repeat of the same key should bump the
+    ///   previous chip's count instead of starting a new one. False where the
+    ///   keys are a language rather than typing: `dd` is one command, not `d`
+    ///   twice, and `d ×2` beside "delete 3 lines" reads as two counts that
+    ///   disagree with each other.
     @discardableResult
-    func record(_ stroke: Keystroke) -> Int {
+    func record(_ stroke: Keystroke, collapsing: Bool = true) -> Int {
         let now = Date()
         counts[stroke.identity, default: 0] += 1
         countsByKeyCode[stroke.keyCode, default: 0] += 1
@@ -57,7 +62,7 @@ final class Session {
 
         var landed = 0
         withAnimation(.snappy(duration: 0.16)) {
-            landed = append(stroke, at: now)
+            landed = append(stroke, at: now, collapsing: collapsing)
         }
         lastStrokeAt = now
         return landed
@@ -66,10 +71,10 @@ final class Session {
     /// Adds the press to the overlay tail, and returns the id of the chip that
     /// now represents it.
     @discardableResult
-    private func append(_ stroke: Keystroke, at now: Date) -> Int {
+    private func append(_ stroke: Keystroke, at now: Date, collapsing: Bool) -> Int {
         if var last = recent.last {
             // "aaaa" reads better as one chip with ×4.
-            if last.label == stroke.label, now.timeIntervalSince(lastStrokeAt) < Self.repeatCollapseWindow {
+            if collapsing, last.label == stroke.label, now.timeIntervalSince(lastStrokeAt) < Self.repeatCollapseWindow {
                 last.repeatCount += 1
                 recent[recent.count - 1] = last
                 return last.id

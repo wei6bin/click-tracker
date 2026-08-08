@@ -24,6 +24,10 @@ struct Keystroke {
     let label: String
     /// True when the press was a modifier key itself (`⇧`, `⌘`, `fn`, …).
     let isModifierOnly: Bool
+    /// What the key actually typed, shift applied - which is what Vim reads,
+    /// since `d` and `D` are two different commands. `nil` for keys that type
+    /// nothing at all.
+    var typed: String?
     /// The press reduced to a form a menu's key equivalent can be compared
     /// against, so `⇧⌘S` can be shown as what it does. Built here rather than
     /// later because only the monitor has the event it takes to build it.

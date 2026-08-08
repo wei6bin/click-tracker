@@ -15,6 +15,7 @@ final class AppSettings {
         static let effectIntensity = "typingEffectIntensity"
         static let clickRipples = "showsClickRipples"
         static let namesShortcuts = "namesShortcuts"
+        static let vimApps = "vimApps"
         static let blockedApps = "blockedApps"
     }
 
@@ -47,6 +48,14 @@ final class AppSettings {
     /// one that can be wrong: a menu title is only as current as the last time
     /// the menus were read.
     var namesShortcuts: Bool { didSet { defaults.set(namesShortcuts, forKey: Key.namesShortcuts) } }
+
+    /// Bundle identifiers of apps whose keys are read as Vim commands rather
+    /// than looked up in a menu. A list of apps rather than a detector: Neovim
+    /// under tmux or over ssh cannot be found from outside, and the same
+    /// bindings turn up in editors that are not Vim at all.
+    var vimBundleIDs: Set<String> {
+        didSet { defaults.set(vimBundleIDs.sorted(), forKey: Key.vimApps) }
+    }
 
     /// Bundle identifiers of apps whose typing is never recorded. Stored sorted
     /// so the plist stays readable and diffable by hand.
@@ -81,6 +90,7 @@ final class AppSettings {
             .flatMap(EffectIntensity.init(rawValue:)) ?? .fallback
 
         blockedBundleIDs = Set(defaults.stringArray(forKey: Key.blockedApps) ?? [])
+        vimBundleIDs = Set(defaults.stringArray(forKey: Key.vimApps) ?? [])
 
         if let stored = defaults.string(forKey: Key.frame) {
             overlayFrame = NSRectFromString(stored)

@@ -28,6 +28,11 @@ enum KeyNamer {
 
     static let capsLockKeyCode: UInt16 = 57
     static let functionKeyCode: UInt16 = 63
+    /// Keys that carry no ordinary character but are still part of what gets
+    /// read as a command rather than as text.
+    static let escapeKeyCode: UInt16 = 53
+    static let returnKeyCode: UInt16 = 36
+    static let enterKeyCode: UInt16 = 76
 
     private static let modifierKeys: [UInt16: ModifierKey] = [
         54: ModifierKey(identity: KeyIdentity(symbol: "⌘", name: "Right Command"), deviceMask: DeviceMask.rightCommand),
