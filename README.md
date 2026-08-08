@@ -1,0 +1,175 @@
+# ClickTracker
+
+A macOS menu bar app that shows every key you press on a floating overlay, and
+keeps a running tally of how often each key was pressed.
+
+- **Floating overlay** - an always-on-top panel that shows keys as you press
+  them, over any app and any full-screen space. The panel itself is invisible:
+  only the keys float on the desktop, each carrying its own shadow so it stays
+  legible on any background. Move the pointer over it and its translucent frame,
+  border and resize grip fade in. It starts docked to the right edge of the
+  screen; drag its body to move it and its bottom-right corner to resize it, and
+  it comes back the same size and place next launch.
+  Keys flow into whatever shape you give it - a narrow panel becomes a single
+  column, a wide one a single row - filling from the bottom so the key you just
+  pressed is always the one you can see. When the panel runs out of room the
+  oldest rows drop out whole, so a key is either fully readable or not shown at
+  all. Repeated presses collapse into one chip (`L ×3`), and shortcuts show as
+  one chip (`⇧⌘S`).
+- **Typing effects** - the panel answers back. Keys land with an overshoot and a
+  flash and the stack gives under them; typing fast builds a glow in the theme
+  colour that goes out when you stop; keys breaking up on their way out dissolve
+  into the fade at the top; a delete pulls a ring of specks into itself; and a
+  mouse click opens a portal - a ring of orange sparks that turns as it widens.
+  Three settings under *Typing Effects*: off, subtle, or full.
+- **Key statistics** - a ranked breakdown of every key pressed this session,
+  with a running total and CSV export.
+- **Replay** - a virtual keyboard showing where the presses landed. Every key
+  carries a heat tint from its session total, and playing the session back
+  lights each key as the playhead reaches it. Idle stretches are capped at a
+  second, so a coffee break replays as a short pause rather than a dead minute.
+  Scrub, restart, or run it at 0.5× to 4×. Six colours to pick from - blue,
+  teal, green, amber, magenta, graphite - chosen from the swatches in the
+  window and remembered across launches.
+
+No dock icon, no runtime dependencies, no data leaves the machine - counts live
+in memory and are gone when the app quits.
+
+## Passwords
+
+Anything typed into a password field shows as `x` and is recorded as `x`. Two
+things trigger it:
+
+- **Secure input.** Every process entering a password switches this on
+  system-wide - `NSSecureTextField` does it for free, and so do the login
+  window, Keychain and password managers. The flag is read fresh for every key
+  rather than cached, because a password field can take focus between two
+  keystrokes.
+- **The never-track list.** Apps you name under *Never Track* in the menu.
+  Useful for a terminal, where a `sudo` prompt looks like ordinary typing and
+  triggers nothing on its own unless *Terminal › Secure Keyboard Entry* is on.
+
+Withholding happens at capture, before a keystroke exists, so a password is
+absent from the tally, the replay and the CSV export as well as from the
+overlay. Modifiers are dropped rather than masked while withholding, since a run
+of `⇧` chips would map out where the capitals fall. Mouse clicks keep being
+counted: where you clicked is not what you typed.
+
+The count is kept - eight characters read as `x ×8` - so the totals stay honest.
+That does put the length of what you typed on your screen.
+
+The effects are held to the same line. A withheld key reaches the overlay as a
+plain `x` with its key code and its modifiers already stripped, so it animates
+exactly the way a typed `x` does - nothing about the animation can tell them
+apart. That is why the effects are chosen from the overlay label rather than
+from the key: an implosion reserved for delete would say where the corrections
+in a password fell just as plainly as the keys would. The one effect that is
+keyed to something specific is the portal, and it is keyed to a mouse click,
+which is never withheld in the first place.
+
+## Build and install
+
+```sh
+make install      # build, bundle and copy to /Applications
+open /Applications/ClickTracker.app
+```
+
+Or run it straight out of the working tree:
+
+```sh
+make run          # build, bundle to dist/, launch
+make help         # every target and variable
+```
+
+Requires macOS 14 or later and the Swift toolchain that ships with Xcode or the
+Command Line Tools.
+
+## Accessibility permission
+
+macOS only lets trusted apps observe keystrokes. On first launch the app asks
+for it and shows a window explaining what to do - enable **ClickTracker** under
+*System Settings › Privacy & Security › Accessibility*. Tracking starts the
+moment you flip the switch; no relaunch needed, and revoking it is noticed just
+as quickly.
+
+Without the permission the app is filtered rather than silenced: mouse clicks
+and modifier keys still arrive, only the letters are withheld. So it says so
+rather than leaving you to guess - the menu bar icon carries a warning badge,
+the menu reads *Keyboard access off - only clicks tracked*, and the overlay
+shows the same thing and stops hiding itself. Click the overlay's warning to
+open the settings pane.
+
+Because the app is signed ad-hoc, its signature changes on every rebuild and
+macOS may stop trusting the previous grant. If tracking goes quiet after a
+rebuild:
+
+```sh
+make reset-permission   # forget the old grant
+make settings           # open the settings pane and re-enable it
+```
+
+## Menu
+
+| Item | What it does |
+| --- | --- |
+| Key Statistics… | Opens the per-key breakdown |
+| Replay… | Opens the virtual keyboard and plays the session back through it |
+| Show Overlay | Toggles the floating panel |
+| Click Through Overlay | Lets clicks pass through to the app underneath. The panel can then no longer be dragged, resized, or revealed by hovering - it stops receiving mouse events entirely |
+| Hide Overlay When Idle | Removes the panel entirely between keystrokes instead of leaving it sitting there empty |
+| Typing Effects | How much the panel reacts to being typed at: `Off`, `Subtle` or `Full`. `Full` adds sparks as each key lands |
+| Never Track | Apps whose typing is never recorded, shown as `x` instead |
+| Reset Counts | Starts a new session |
+| Launch at Login | Registers the app with the login item service |
+
+## What counts as a press
+
+- One physical press is one count. Holding a key down to auto-repeat does not
+  inflate the tally.
+- Left and right mouse clicks are counted alongside the keys, and are drawn as
+  an actual mouse below the replay keyboard, its two buttons taking heat and
+  flashing the same way keys do. On the overlay they show as `🌀` and `🔮`
+  rather than as words, since a word among `⌘`, `⇧` and `⏎` reads as something
+  having gone wrong; the statistics window and the CSV still spell out
+  `Left Click` and `Right Click`. A ⌘-click reads as one action (`⌘🌀`), the
+  same way a keyboard shortcut does.
+- Modifiers are counted as their own keys, and the left and right keys of a pair
+  are tracked separately (`Left Shift` vs `Right Shift`).
+- `⌘S` counts as two presses - one for `Left Command`, one for `S` - because
+  that is what your fingers did.
+- Caps lock counts once per toggle.
+
+## Layout
+
+```
+Sources/ClickTracker/
+  main.swift              process entry point
+  AppDelegate.swift       wiring, Accessibility permission lifecycle
+  Input/KeyMonitor.swift  system-wide keyboard observation
+  Model/                  key naming, session tallies, preferences
+    TrustState            polls the Accessibility grant, both ways
+    MaskPolicy            secure input and never-track list, asked per key
+    BlockableApps         the choices offered in the never-track menu
+    EffectIntensity       off, subtle or full, as one number
+    StrokeAccent          how hard a key lands, read off the overlay label
+    TypingRhythm          the combo meter, decaying against the clock
+  UI/                     overlay panel, statistics window, menu bar
+    OverlayController     the translucent panel: placement, resize, idle timing
+    OverlayView           chip flow layout that fills any panel shape
+    ResizeGripView        corner grab handle, in absolute screen coordinates
+    ChipFlow              overlay row packing, and which rows fit
+    TypingEffects         what the panel does beyond showing the key
+    ParticleField         closed-form specks, and the bursts that throw them
+    ParticleCanvas        one canvas, one clock, stopped when nothing is aloft
+    KeyboardLayout        US ANSI board described by virtual key code
+    KeyboardTheme         the six colours the replay board can be drawn in
+    VirtualKeyboardView   the drawn keyboard and mouse, heat tint and flashes
+    ReplayEngine          compressed playback clock and playhead lookup
+    SilentKeyWindow       suppresses the alert beep on unhandled key presses
+Tests/ClickTrackerTests   115 tests: replay timing, board geometry, chip
+                          packing, settings persistence, trust transitions,
+                          key naming, masking decisions, particle motion,
+                          burst shapes, combo heat
+scripts/                  one-time signing certificate setup
+Resources/Info.plist      app bundle metadata (LSUIElement, bundle id)
+```
