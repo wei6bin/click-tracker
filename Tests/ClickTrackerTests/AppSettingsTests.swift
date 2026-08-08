@@ -29,6 +29,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(settings.keyboardTheme, .fallback)
         XCTAssertEqual(settings.effectIntensity, .fallback)
         XCTAssertTrue(settings.showsClickRipples)
+        XCTAssertTrue(settings.namesShortcuts)
         XCTAssertEqual(settings.blockedBundleIDs, [])
     }
 
@@ -129,5 +130,12 @@ final class AppSettingsTests: XCTestCase {
         settings.showsClickRipples = false
 
         XCTAssertFalse(AppSettings(defaults: defaults).showsClickRipples)
+    }
+
+    func testTurningShortcutNamingOffSurvivesARelaunch() {
+        let settings = AppSettings(defaults: defaults)
+        settings.namesShortcuts = false
+
+        XCTAssertFalse(AppSettings(defaults: defaults).namesShortcuts)
     }
 }

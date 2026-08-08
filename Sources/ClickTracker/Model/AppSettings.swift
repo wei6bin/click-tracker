@@ -14,6 +14,7 @@ final class AppSettings {
         static let keyboardTheme = "keyboardTheme"
         static let effectIntensity = "typingEffectIntensity"
         static let clickRipples = "showsClickRipples"
+        static let namesShortcuts = "namesShortcuts"
         static let blockedApps = "blockedApps"
     }
 
@@ -38,6 +39,15 @@ final class AppSettings {
     /// so someone running the panel with no effects at all may still want it.
     var showsClickRipples: Bool { didSet { defaults.set(showsClickRipples, forKey: Key.clickRipples) } }
 
+    /// Whether a shortcut chip is labelled with what it does in the app it was
+    /// pressed in - `⇧⌘S` shown as `Save As…`.
+    ///
+    /// Worth its own switch because it is the one feature that reads something
+    /// out of another app rather than off the keyboard, and because it is the
+    /// one that can be wrong: a menu title is only as current as the last time
+    /// the menus were read.
+    var namesShortcuts: Bool { didSet { defaults.set(namesShortcuts, forKey: Key.namesShortcuts) } }
+
     /// Bundle identifiers of apps whose typing is never recorded. Stored sorted
     /// so the plist stays readable and diffable by hand.
     var blockedBundleIDs: Set<String> {
@@ -55,12 +65,13 @@ final class AppSettings {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Key.overlayVisible: true, Key.clickRipples: true])
+        defaults.register(defaults: [Key.overlayVisible: true, Key.clickRipples: true, Key.namesShortcuts: true])
 
         overlayVisible = defaults.bool(forKey: Key.overlayVisible)
         clickThrough = defaults.bool(forKey: Key.clickThrough)
         hideWhenIdle = defaults.bool(forKey: Key.hideWhenIdle)
         showsClickRipples = defaults.bool(forKey: Key.clickRipples)
+        namesShortcuts = defaults.bool(forKey: Key.namesShortcuts)
 
         // An unrecognised value means a downgrade or a hand-edited plist, not
         // something worth failing over.

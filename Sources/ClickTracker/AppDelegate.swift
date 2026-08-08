@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
     private let effects: TypingEffects
     /// The rings drawn on the desktop where clicks land.
     private let ripples: ClickRippleController
+    /// Turns a shortcut chip into what the shortcut actually does.
+    private let shortcuts: ShortcutResolver
 
     private var overlay: OverlayController!
     private var menuBar: MenuBarController!
@@ -28,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
         monitor = KeyMonitor(mask: mask)
         effects = TypingEffects(settings: settings)
         ripples = ClickRippleController(settings: settings)
+        shortcuts = ShortcutResolver(settings: settings)
         super.init()
     }
 
@@ -41,11 +44,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
         menuBar.delegate = self
         menuBar.updateTrustIndicator(isTrusted: trust.isTrusted)
 
+        shortcuts.onResolve = { [weak self] id, action in
+            self?.session.describe(id, as: action)
+        }
         monitor.onKeystroke = { [weak self] stroke in
             guard let self else { return }
-            session.record(stroke)
+            let id = session.record(stroke)
             effects.noteKeystroke(stroke)
             overlay.noteActivity()
+            shortcuts.resolve(stroke, id: id)
         }
         monitor.onClick = { [weak self] click in
             self?.ripples.note(click)
@@ -120,10 +127,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
         ripples.applySettings()
     }
 
+    func menuBarDidToggleNamesShortcuts() {
+        settings.namesShortcuts.toggle()
+        // The menus of whatever was frontmost a moment ago are no longer worth
+        // holding on to if nobody is going to ask about them.
+        shortcuts.forget()
+    }
+
     func menuBarDidRequestReset() {
         session.reset()
         effects.reset()
         ripples.clear()
+        shortcuts.forget()
     }
 
     func menuBarDidRequestAccessibilitySettings() {

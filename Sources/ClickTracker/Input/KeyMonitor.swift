@@ -91,7 +91,18 @@ final class KeyMonitor {
                 identity: identity,
                 keyCode: event.keyCode,
                 label: label,
-                isModifierOnly: false
+                isModifierOnly: false,
+                chord: Chord(
+                    // The key's unmodified character rather than what it just
+                    // typed: a menu describes Zoom In as `.` with a shift bit,
+                    // while the press that invokes it types `>`.
+                    characters: KeyLayout.shared.unshiftedCharacter(forKeyCode: event.keyCode) ?? typed,
+                    keyCode: event.keyCode,
+                    command: event.modifierFlags.contains(.command),
+                    shift: event.modifierFlags.contains(.shift),
+                    option: event.modifierFlags.contains(.option),
+                    control: event.modifierFlags.contains(.control)
+                )
             ))
 
         case .flagsChanged:

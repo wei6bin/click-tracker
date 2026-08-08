@@ -172,20 +172,40 @@ private struct KeyChip: View {
 
     @State private var landed = false
 
-    var body: some View {
-        HStack(spacing: 3) {
-            Text(stroke.label)
-                .font(.system(size: 19, weight: .bold, design: .rounded))
-                .foregroundStyle(.white.opacity(stroke.isModifierOnly ? 0.72 : 1))
+    /// How wide a shortcut's name is allowed to get. Past this it truncates
+    /// rather than widening: the panel is a few inches across, and one chip
+    /// wide enough to hold `Paste and Match Style` would push a row of ordinary
+    /// keys off the screen to say something the chord above it already implies.
+    private static let actionWidth: CGFloat = 132
 
-            if stroke.repeatCount > 1 {
-                Text("×\(stroke.repeatCount)")
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.65))
-                    .monospacedDigit()
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 3) {
+                Text(stroke.label)
+                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white.opacity(stroke.isModifierOnly ? 0.72 : 1))
+
+                if stroke.repeatCount > 1 {
+                    Text("×\(stroke.repeatCount)")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.65))
+                        .monospacedDigit()
+                }
+            }
+
+            // Under the chord rather than beside it. The chord is what was
+            // pressed and the name is what it did, and stacking them keeps a
+            // named shortcut one chip wide instead of one chip long.
+            if let action = stroke.action {
+                Text(action)
+                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: Self.actionWidth, alignment: .leading)
             }
         }
-        .fixedSize()
+        .fixedSize(horizontal: stroke.action == nil, vertical: true)
         .shadow(color: .black.opacity(0.85), radius: 1.5)
         .shadow(color: .black.opacity(0.55), radius: 5)
         .scaleEffect(landed ? 1 : Self.landingScale)

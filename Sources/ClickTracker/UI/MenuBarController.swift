@@ -10,6 +10,7 @@ protocol MenuBarControllerDelegate: AnyObject {
     func menuBarDidToggleHideWhenIdle()
     func menuBarDidSelectEffectIntensity(_ intensity: EffectIntensity)
     func menuBarDidToggleClickRipples()
+    func menuBarDidToggleNamesShortcuts()
     func menuBarDidRequestReset()
     func menuBarDidRequestAccessibilitySettings()
     func menuBarDidToggleBlocked(bundleID: String)
@@ -96,6 +97,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         // this draws on the desktop rather than in the panel, and is worth
         // having on its own with the panel switched off entirely.
         menu.addItem(item("Show Clicks on Screen", #selector(toggleClickRipples), checked: settings.showsClickRipples))
+
+        let naming = item("Name Shortcuts", #selector(toggleNamesShortcuts), checked: settings.namesShortcuts)
+        naming.toolTip = "Label a shortcut chip with what it does in the app it was pressed in, read from that app's menus"
+        menu.addItem(naming)
 
         menu.addItem(.separator())
         let neverTrack = NSMenuItem(title: "Never Track", action: nil, keyEquivalent: "")
@@ -197,6 +202,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     @objc private func toggleClickThrough() { delegate?.menuBarDidToggleClickThrough() }
     @objc private func toggleHideWhenIdle() { delegate?.menuBarDidToggleHideWhenIdle() }
     @objc private func toggleClickRipples() { delegate?.menuBarDidToggleClickRipples() }
+    @objc private func toggleNamesShortcuts() { delegate?.menuBarDidToggleNamesShortcuts() }
     @objc private func reset() { delegate?.menuBarDidRequestReset() }
     @objc private func openAccessibilitySettings() { delegate?.menuBarDidRequestAccessibilitySettings() }
 

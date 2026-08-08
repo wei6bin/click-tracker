@@ -24,6 +24,10 @@ struct Keystroke {
     let label: String
     /// True when the press was a modifier key itself (`⇧`, `⌘`, `fn`, …).
     let isModifierOnly: Bool
+    /// The press reduced to a form a menu's key equivalent can be compared
+    /// against, so `⇧⌘S` can be shown as what it does. Built here rather than
+    /// later because only the monitor has the event it takes to build it.
+    var chord: Chord?
 }
 
 /// A press with its place in the session, used to replay the session back.
@@ -41,4 +45,8 @@ struct DisplayStroke: Identifiable {
     let label: String
     let isModifierOnly: Bool
     var repeatCount: Int
+    /// What this shortcut is called in the app it was pressed in, once that has
+    /// been looked up. Arrives after the chip is already on screen, and stays
+    /// `nil` for the great many presses that are not shortcuts at all.
+    var action: String?
 }

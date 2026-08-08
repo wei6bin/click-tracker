@@ -29,6 +29,12 @@ keeps a running tally of how often each key was pressed.
   modifiers is labelled with them - a ⇧-click and a click leave the same mark on
   screen and mean entirely different things. The layer covering each display is
   click-through, and is only on screen while a ring is actually in flight.
+- **Named shortcuts** - a chord tells an audience which keys moved; the name
+  tells them what you did. So `⇧⌘S` is labelled `Save As…`, read out of the
+  menus of whatever app you pressed it in. The chip lands as the chord and the
+  name arrives a beat later, because reading another app's menus is far slower
+  than showing a key press should be. A shortcut the app does not bind stays as
+  the chord it already was.
 - **Key statistics** - a ranked breakdown of every key pressed this session,
   with a running total and CSV export.
 - **Replay** - a virtual keyboard showing where the presses landed. Every key
@@ -125,6 +131,7 @@ make settings           # open the settings pane and re-enable it
 | Click Through Overlay | Lets clicks pass through to the app underneath. The panel can then no longer be dragged, resized, or revealed by hovering - it stops receiving mouse events entirely |
 | Hide Overlay When Idle | Removes the panel entirely between keystrokes instead of leaving it sitting there empty |
 | Typing Effects | How much the panel reacts to being typed at: `Off`, `Subtle` or `Full`. `Full` adds sparks as each key lands |
+| Name Shortcuts | Labels a shortcut chip with what it does, read from the frontmost app's menus. Withheld input is never named: a masked press carries no chord to look up |
 | Show Clicks on Screen | Opens a ring on the desktop where each click lands. Independent of *Typing Effects* and of the panel: it is the only place the app says where you clicked, so it is worth having with the panel switched off |
 | Never Track | Apps whose typing is never recorded, shown as `x` instead |
 | Reset Counts | Starts a new session |
@@ -153,11 +160,17 @@ make settings           # open the settings pane and re-enable it
 Sources/ClickTracker/
   main.swift              process entry point
   AppDelegate.swift       wiring, Accessibility permission lifecycle
-  Input/KeyMonitor.swift  system-wide keyboard observation
+  Input/                  global event monitors, and reading other apps' menus
+    KeyMonitor            system-wide keyboard and mouse observation
+    KeyLayout             what a key types unmodified, from the live layout
+    MenuBarScanner        another app's menus, off the main thread and to a clock
+    ShortcutIndex         chord to action name, and the walk that builds it
+    ShortcutResolver      caches per app, names a chip once the scan returns
   Model/                  key naming, session tallies, preferences
     TrustState            polls the Accessibility grant, both ways
     MaskPolicy            secure input and never-track list, asked per key
     BlockableApps         the choices offered in the never-track menu
+    Chord                 a press and a menu's key equivalent, in one form
     ClickEvent            a click, with the one thing a keystroke has no room for
     EffectIntensity       off, subtle or full, as one number
     StrokeAccent          how hard a key lands, read off the overlay label
@@ -180,11 +193,12 @@ Sources/ClickTracker/
     VirtualKeyboardView   the drawn keyboard and mouse, heat tint and flashes
     ReplayEngine          compressed playback clock and playhead lookup
     SilentKeyWindow       suppresses the alert beep on unhandled key presses
-Tests/ClickTrackerTests   142 tests: replay timing, board geometry, chip
+Tests/ClickTrackerTests   172 tests: replay timing, board geometry, chip
                           packing, settings persistence, trust transitions,
                           key naming, masking decisions, particle motion,
                           burst shapes, combo heat, ring geometry, and the
-                          screen-to-canvas conversion across displays
+                          screen-to-canvas conversion across displays, chord
+                          matching, and menu indexing
 scripts/                  one-time signing certificate setup
 Resources/Info.plist      app bundle metadata (LSUIElement, bundle id)
 ```

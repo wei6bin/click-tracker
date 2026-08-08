@@ -36,8 +36,11 @@ final class Session {
 
     var busiestKeyCodeCount: Int { countsByKeyCode.values.max() ?? 0 }
 
-    /// Counts and shows a press.
-    func record(_ stroke: Keystroke) {
+    /// Counts and shows a press, and returns the id of the chip it landed on -
+    /// which may be an existing chip whose repeat count just went up. Naming a
+    /// shortcut later needs to know which chip to name.
+    @discardableResult
+    func record(_ stroke: Keystroke) -> Int {
         let now = Date()
         counts[stroke.identity, default: 0] += 1
         countsByKeyCode[stroke.keyCode, default: 0] += 1
@@ -52,19 +55,24 @@ final class Session {
             ))
         }
 
+        var landed = 0
         withAnimation(.snappy(duration: 0.16)) {
-            append(stroke, at: now)
+            landed = append(stroke, at: now)
         }
         lastStrokeAt = now
+        return landed
     }
 
-    private func append(_ stroke: Keystroke, at now: Date) {
+    /// Adds the press to the overlay tail, and returns the id of the chip that
+    /// now represents it.
+    @discardableResult
+    private func append(_ stroke: Keystroke, at now: Date) -> Int {
         if var last = recent.last {
             // "aaaa" reads better as one chip with ×4.
             if last.label == stroke.label, now.timeIntervalSince(lastStrokeAt) < Self.repeatCollapseWindow {
                 last.repeatCount += 1
                 recent[recent.count - 1] = last
-                return
+                return last.id
             }
             // A modifier chip that grew into a longer one (⇧ → ⇧⌘ → ⇧⌘S)
             // should be replaced rather than left dangling next to its own combo.
@@ -82,6 +90,21 @@ final class Session {
         ))
         if recent.count > Self.maxVisibleStrokes {
             recent.removeFirst(recent.count - Self.maxVisibleStrokes)
+        }
+        return nextStrokeID
+    }
+
+    /// Names a chip that is already on screen.
+    ///
+    /// Silently does nothing when the chip has gone, which is the normal case
+    /// for a shortcut pressed just before the panel cleared itself: the lookup
+    /// is slower than the chip is short-lived, and a name arriving late is not
+    /// worth resurrecting anything for.
+    func describe(_ id: Int, as action: String) {
+        guard let index = recent.firstIndex(where: { $0.id == id }) else { return }
+        guard recent[index].action != action else { return }
+        withAnimation(.snappy(duration: 0.2)) {
+            recent[index].action = action
         }
     }
 
