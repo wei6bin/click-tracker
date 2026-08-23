@@ -139,6 +139,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         // place that is always reachable.
         switch mask.reason {
         case .secureInput: return "Input hidden - password field"
+        case .passwordPrompt: return "Input hidden - password prompt"
         case .blockedApp(let name): return "Input hidden - \(name) is never tracked"
         case nil: break
         }

@@ -4,7 +4,7 @@ import Observation
 
 /// Decides whether what is being typed right now should be withheld.
 ///
-/// Two signals, either of which is enough:
+/// Three signals, any one of which is enough:
 ///
 /// - **Secure input.** Any process entering a password enables it system-wide -
 ///   `NSSecureTextField` does it for free, and so do the login window, Keychain
@@ -12,6 +12,9 @@ import Observation
 ///   every key rather than cached.
 /// - **The never-track list.** Apps the user has named, matched against
 ///   whichever one is frontmost.
+/// - **A terminal prompt.** A `sudo` password is typed into a plain window and
+///   enables nothing, so the terminals themselves are asked whether one of them
+///   is collecting a line it is not showing. See `PasswordPrompt`.
 ///
 /// The answer has to be right for the key being pressed *now*, so nothing here
 /// is driven by a timer: it is recomputed at the moment of the press.
@@ -21,6 +24,7 @@ final class MaskPolicy {
 
     enum Reason: Equatable {
         case secureInput
+        case passwordPrompt
         case blockedApp(name: String)
     }
 
@@ -32,18 +36,21 @@ final class MaskPolicy {
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let secureInputIsOn: @MainActor () -> Bool
     @ObservationIgnored private let frontmostApp: @MainActor () -> AppIdentity?
+    @ObservationIgnored private let passwordPromptIsOpen: @MainActor () -> Bool
 
     init(
         settings: AppSettings,
         secureInputIsOn: @escaping @MainActor () -> Bool = { IsSecureEventInputEnabled() },
-        frontmostApp: @escaping @MainActor () -> AppIdentity? = { AppIdentity.frontmost }
+        frontmostApp: @escaping @MainActor () -> AppIdentity? = { AppIdentity.frontmost },
+        passwordPromptIsOpen: @escaping @MainActor () -> Bool = { PasswordPrompt.isOpenInFrontmostApp() }
     ) {
         self.settings = settings
         self.secureInputIsOn = secureInputIsOn
         self.frontmostApp = frontmostApp
+        self.passwordPromptIsOpen = passwordPromptIsOpen
     }
 
-    /// Re-reads both signals and returns the verdict.
+    /// Re-reads the signals and returns the verdict.
     @discardableResult
     func refresh() -> Reason? {
         let verdict = decide()
@@ -57,8 +64,18 @@ final class MaskPolicy {
         // private", which is the better thing to report.
         if secureInputIsOn() { return .secureInput }
 
-        guard let app = frontmostApp(), settings.blockedBundleIDs.contains(app.bundleID) else { return nil }
-        return .blockedApp(name: app.name)
+        // The list is a lookup against the app already in front, so it is asked
+        // before the terminals are read. An app on it is withheld either way,
+        // and this way the reading never happens.
+        if let app = frontmostApp(), settings.blockedBundleIDs.contains(app.bundleID) {
+            return .blockedApp(name: app.name)
+        }
+
+        // Last, because it is the one signal that costs anything: a pass over
+        // the process table, and a read of each terminal a process is still
+        // sitting in. Only apps with a shell running somewhere inside them get
+        // that far.
+        return passwordPromptIsOpen() ? .passwordPrompt : nil
     }
 }
 

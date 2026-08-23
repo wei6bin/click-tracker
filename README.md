@@ -57,7 +57,7 @@ in memory and are gone when the app quits.
 
 ## Passwords
 
-Anything typed into a password field shows as `x` and is recorded as `x`. Two
+Anything typed into a password field shows as `x` and is recorded as `x`. Three
 things trigger it:
 
 - **Secure input.** Every process entering a password switches this on
@@ -65,9 +65,24 @@ things trigger it:
   window, Keychain and password managers. The flag is read fresh for every key
   rather than cached, because a password field can take focus between two
   keystrokes.
-- **The never-track list.** Apps you name under *Never Track* in the menu.
-  Useful for a terminal, where a `sudo` prompt looks like ordinary typing and
-  triggers nothing on its own unless *Terminal › Secure Keyboard Entry* is on.
+- **A terminal prompt.** A `sudo` password is typed into a plain window and
+  switches nothing on, so the terminals are asked directly. A program collecting
+  a password puts one into canonical mode with echo off - the kernel gathers the
+  line, and nothing is drawn back - and no shell prompt or full-screen program
+  does that, because they all read a key at a time. `sudo`, `su`, `ssh`,
+  `passwd`, `git`, anything built on `getpass(3)`, and `read -s` in bash and zsh
+  all land in it. Fish's `read -s` does not, nor does a password typed over ssh
+  into a machine whose line discipline is on the other end.
+- **The never-track list.** Apps you name under *Never Track* in the menu, for
+  everything the first two cannot see.
+
+The terminals are only read when the app you are typing at has a shell running
+somewhere inside it, so a prompt left waiting behind a browser costs that
+browser nothing. Once it does, every terminal on the machine counts rather than
+only the ones started in that window: a multiplexer's panes hang off a server
+process that is nobody's child, and nothing outside can tie a pane back to the
+window drawing it. That withholds a little more than strictly necessary, which
+is the direction worth being wrong in.
 
 Withholding happens at capture, before a keystroke exists, so a password is
 absent from the tally, the replay and the CSV export as well as from the
@@ -171,13 +186,15 @@ Sources/ClickTracker/
   Input/                  global event monitors, and reading other apps' menus
     KeyMonitor            system-wide keyboard and mouse observation
     KeyLayout             what a key types unmodified, from the live layout
+    PasswordPrompt        terminals collecting a line they are not showing
+    ProcessTable          every process and the terminal it reads from
     MenuBarScanner        another app's menus, off the main thread and to a clock
     ShortcutIndex         chord to action name, and the walk that builds it
     ShortcutResolver      caches per app, names a chip once the scan returns
     VimNamer              one reader per app, and which apps are read as Vim
   Model/                  key naming, session tallies, preferences
     TrustState            polls the Accessibility grant, both ways
-    MaskPolicy            secure input and never-track list, asked per key
+    MaskPolicy            secure input, terminal prompts, never-track list
     BlockableApps         the choices offered in the never-track menu
     Chord                 a press and a menu's key equivalent, in one form
     ClickEvent            a click, with the one thing a keystroke has no room for
@@ -204,12 +221,13 @@ Sources/ClickTracker/
     VirtualKeyboardView   the drawn keyboard and mouse, heat tint and flashes
     ReplayEngine          compressed playback clock and playhead lookup
     SilentKeyWindow       suppresses the alert beep on unhandled key presses
-Tests/ClickTrackerTests   207 tests: replay timing, board geometry, chip
+Tests/ClickTrackerTests   222 tests: replay timing, board geometry, chip
                           packing, settings persistence, trust transitions,
-                          key naming, masking decisions, particle motion,
-                          burst shapes, combo heat, ring geometry, and the
-                          screen-to-canvas conversion across displays, chord
-                          matching, menu indexing, and Vim's grammar
+                          key naming, masking decisions, terminal line
+                          settings, particle motion, burst shapes, combo
+                          heat, ring geometry, and the screen-to-canvas
+                          conversion across displays, chord matching, menu
+                          indexing, and Vim's grammar
 scripts/                  one-time signing certificate setup
 Resources/Info.plist      app bundle metadata (LSUIElement, bundle id)
 ```
